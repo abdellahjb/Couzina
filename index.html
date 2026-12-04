@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Couzina</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@500;600&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* Layout: sticky header with three tabs; recipe card grid → detail view, a day×meal planning grid, and an aggregated shopping list. */
+:root {
+  --bg: #F2F5F1;
+  --surface: #FFFFFF;
+  --surface-2: #E7ECE5;
+  --fg: #18221D;
+  --muted: #5B6A61;
+  --line: #D3DBD1;
+  --herb: #2D6A4B;
+  --herb-ink: #FFFFFF;
+  --herb-soft: #DCEBE1;
+  --saffron: #B8740A;
+  --saffron-soft: #F7E8CB;
+  --danger: #B03E2C;
+  --shadow: 0 1px 2px rgba(24,34,29,.06), 0 6px 20px rgba(24,34,29,.06);
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111613; --surface: #19201C; --surface-2: #222B26; --fg: #E6ECE7; --muted: #98A69D;
+    --line: #2E3933; --herb: #74C497; --herb-ink: #0D1611; --herb-soft: #1E3328;
+    --saffron: #EBAE45; --saffron-soft: #3A2E15; --danger: #E57F6B;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111613; --surface: #19201C; --surface-2: #222B26; --fg: #E6ECE7; --muted: #98A69D;
+  --line: #2E3933; --herb: #74C497; --herb-ink: #0D1611; --herb-soft: #1E3328;
+  --saffron: #EBAE45; --saffron-soft: #3A2E15; --danger: #E57F6B;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--herb); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fg); }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--herb); display: grid; place-items: center; }
+.brand-mark svg { width: 22px; height: 22px; }
+.brand h1 { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; letter-spacing: -.01em; margin: 0; line-height: 1; }
+.brand small { display: block; font-size: .72rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-top: 3px; }
+nav.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 12px; }
+nav.tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: .9rem; padding: 7px 14px; border-radius: 9px; display: flex; gap: 6px; align-items: center; }
+nav.tabs a[aria-current="page"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+nav.tabs .count { font-family: var(--f-mono); font-size: .72rem; background: var(--saffron-soft); color: var(--saffron); padding: 1px 6px; border-radius: 6px; }
+
+main { padding-block: 28px 64px; }
+.view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.view-head h2 { font-family: var(--f-display); font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-weight: 800; letter-spacing: -.02em; margin: 0; line-height: 1.1; text-wrap: balance; }
+.view-head p { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: .9rem; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--herb); color: var(--herb-ink); border-color: var(--herb); }
+.btn.primary:hover { filter: brightness(1.07); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--fg); background: var(--surface-2); }
+.btn.danger { color: var(--danger); }
+.btn.sm { padding: 5px 10px; font-size: .82rem; border-radius: 8px; }
+.icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: inline-grid; place-items: center; font-weight: 700; font-size: 1rem; line-height: 1; padding: 0; }
+.icon-btn:hover { border-color: var(--muted); }
+.icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+.search { flex: 1 1 240px; min-width: 0; position: relative; }
+.search input { width: 100%; padding: 10px 12px 10px 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 11px; font-size: .82rem; font-weight: 500; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--herb); border-color: var(--herb); color: var(--herb-ink); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; text-align: left; display: flex; flex-direction: column; gap: 10px; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--herb); }
+.card h3 { font-family: var(--f-display); font-weight: 700; font-size: 1.12rem; margin: 0; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.meta { display: flex; gap: 14px; color: var(--muted); font-size: .82rem; flex-wrap: wrap; }
+.meta span { display: inline-flex; gap: 5px; align-items: center; }
+.meta b { font-family: var(--f-mono); font-weight: 600; color: var(--fg); font-size: .8rem; }
+.tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
+.tag { font-size: .72rem; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-weight: 500; }
+.card .preview { color: var(--muted); font-size: .85rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
+
+/* Detail */
+.back { margin-bottom: 14px; }
+.detail { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 820px) { .detail { grid-template-columns: minmax(0, 1fr); } }
+.detail-title { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.detail-title h2 { font-family: var(--f-display); font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 800; letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.05; text-wrap: balance; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.panel h3 { font-family: var(--f-display); font-size: 1.05rem; margin: 0 0 12px; font-weight: 700; }
+.label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+
+.scaler { background: var(--herb-soft); border-radius: 12px; padding: 14px; margin-bottom: 16px; display: grid; gap: 12px; }
+.scaler-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper input { width: 56px; text-align: center; font-family: var(--f-mono); font-weight: 600; font-size: 1.1rem; border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: var(--surface); }
+.factor { font-family: var(--f-mono); font-weight: 600; font-size: .85rem; padding: 3px 8px; border-radius: 6px; background: var(--surface); color: var(--muted); }
+.factor.changed { background: var(--saffron-soft); color: var(--saffron); }
+.seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 7px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--herb); color: var(--herb-ink); }
+
+.ing-list { list-style: none; margin: 0; padding: 0; }
+.ing-list li { display: grid; grid-template-columns: 22px 104px minmax(0,1fr); gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ing-list li:last-child { border-bottom: 0; }
+.ing-list input[type=checkbox] { accent-color: var(--herb); width: 16px; height: 16px; transform: translateY(3px); }
+.qty { font-family: var(--f-mono); font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.qty.changed { color: var(--saffron); }
+.ing-list li.done .ing-name, .ing-list li.done .qty { text-decoration: line-through; color: var(--muted); }
+
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 14px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 12px; }
+.steps li::before { content: counter(s); font-family: var(--f-display); font-weight: 800; font-size: 1rem; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--herb); color: var(--herb); display: grid; place-items: center; }
+.steps p { margin: 4px 0 0; max-width: 65ch; }
+.note { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: var(--saffron-soft); color: var(--fg); font-size: .9rem; }
+
+/* Planner */
+.plan-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.stat b { font-family: var(--f-mono); font-size: 1.25rem; font-weight: 600; }
+.plan { display: grid; grid-template-columns: 110px repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.plan .h { padding: 10px 12px; background: var(--surface-2); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--muted); }
+.plan .day { padding: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; }
+.plan .day strong { font-family: var(--f-display); font-weight: 700; font-size: 1rem; }
+.plan .day span { font-size: .78rem; color: var(--muted); }
+.plan .cell { border-top: 1px solid var(--line); border-left: 1px solid var(--line); padding: 8px; min-height: 84px; display: flex; min-width: 0; }
+.add-slot { flex: 1; border: 1.5px dashed var(--line); background: transparent; border-radius: 10px; color: var(--muted); font-size: .85rem; font-weight: 500; }
+.add-slot:hover { border-color: var(--herb); color: var(--herb); }
+.meal { flex: 1; min-width: 0; background: var(--herb-soft); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.meal-top { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
+.meal-name { font-weight: 600; font-size: .88rem; line-height: 1.25; background: none; border: 0; padding: 0; text-align: left; color: var(--fg); }
+.meal-name:hover { text-decoration: underline; }
+.x { background: none; border: 0; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 0 2px; }
+.x:hover { color: var(--danger); }
+.mini-step { display: flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--muted); }
+.mini-step button { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; padding: 0; line-height: 1; }
+.mini-step b { font-family: var(--f-mono); color: var(--fg); min-width: 18px; text-align: center; }
+.mlabel { display: none; }
+@media (max-width: 760px) {
+  .plan { grid-template-columns: minmax(0,1fr); border: 0; background: transparent; gap: 0; overflow: visible; }
+  .plan .h { display: none; }
+  .plan .day { border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--surface-2); flex-direction: row; gap: 8px; align-items: baseline; margin-top: 14px; }
+  .plan .cell { border: 1px solid var(--line); border-top: 0; background: var(--surface); flex-direction: column; gap: 4px; min-height: 0; }
+  .plan .cell.last { border-radius: 0 0 14px 14px; }
+  .mlabel { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .add-slot { padding: 10px; }
+}
+
+/* Shopping */
+.shop { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 820px) { .shop { grid-template-columns: minmax(0,1fr); } }
+.shop-list { list-style: none; margin: 0; padding: 0; }
+.shop-list li { display: grid; grid-template-columns: 22px 110px minmax(0,1fr) auto; gap: 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.shop-list li:last-child { border-bottom: 0; }
+.shop-list input { accent-color: var(--herb); width: 17px; height: 17px; transform: translateY(3px); }
+.shop-list .from { font-size: .76rem; color: var(--muted); display: block; }
+.shop-list li.done .qty, .shop-list li.done .nm { text-decoration: line-through; color: var(--muted); }
+.shop-list .nm { font-weight: 500; }
+.progress { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin: 6px 0 14px; }
+.progress div { height: 100%; background: var(--herb); transition: width .3s; }
+.add-row { display: flex; gap: 8px; margin-top: 14px; }
+.add-row input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.copy-fallback { width: 100%; height: 160px; margin-top: 10px; font-family: var(--f-mono); font-size: .8rem; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--surface-2); }
+
+/* Modal + forms */
+.overlay { position: fixed; inset: 0; background: rgba(10,16,13,.5); z-index: 50; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.modal { background: var(--surface); border-radius: 18px; width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal.wide { width: min(760px, 100%); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+.modal-head h3 { font-family: var(--f-display); font-size: 1.3rem; margin: 0; font-weight: 800; }
+.pick-list { display: grid; gap: 6px; max-height: 320px; overflow: auto; margin: 10px 0; }
+.pick { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-align: left; }
+.pick[aria-pressed="true"] { border-color: var(--herb); background: var(--herb-soft); }
+.pick small { color: var(--muted); }
+.field { display: grid; gap: 5px; }
+.field input, .field select, .field textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); width: 100%; min-width: 0; }
+.field textarea { min-height: 130px; resize: vertical; line-height: 1.5; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.ing-edit { display: grid; grid-template-columns: 76px 96px minmax(0,1fr) 32px; gap: 6px; margin-bottom: 6px; }
+.ing-edit input, .ing-edit select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; width: 100%; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.err { color: var(--danger); font-size: .85rem; }
+.sel-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+footer { color: var(--muted); font-size: .8rem; padding-block: 0 32px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- Texture & style layer ---------- */
+:root {
+  --c1: #3447B6; --c2: #C27B0D; --c3: #2D6A4B; --c4: #B2463A; --c5: #67742A;
+  --header: #133424; --header-ink: #F3EEE2; --herb-deep: #24583E; --gold: #F0B54A;
+  --grain-op: .2; --grain-blend: multiply;
+  --f-arabic: "Reem Kufi", "Noto Kufi Arabic", "Geeza Pro", serif;
+  --zellige: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.4'%3E%3Crect x='14' y='14' width='20' height='20'/%3E%3Crect x='14' y='14' width='20' height='20' transform='rotate(45 24 24)'/%3E%3Ccircle cx='24' cy='24' r='4'/%3E%3Cpath d='M0 24h5M43 24h5M24 0v5M24 43v5M0 0l6 6M48 0l-6 6M0 48l6-6M48 48l-6-6'/%3E%3C/g%3E%3C/svg%3E");
+  --star: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l3.2 4.3 5.3.6-.6 5.3L23 12l-3.1 4.1.6 5.3-5.3.6L12 23l-3.2-4.3-5.3-.6.6-5.3L1 12l3.1-4.1-.6-5.3 5.3-.6z'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --c1: #3443A0; --c2: #A86B0E; --c3: #275C41; --c4: #9C3F34; --c5: #596525; --header: #0C1F16; --header-ink: #F0EADC; --herb-deep: #1A4430; --grain-op: .5; --grain-blend: soft-light; }
+}
+:root[data-theme="dark"] { --c1: #3443A0; --c2: #A86B0E; --c3: #275C41; --c4: #9C3F34; --c5: #596525; --header: #0C1F16; --header-ink: #F0EADC; --herb-deep: #1A4430; --grain-op: .5; --grain-blend: soft-light; }
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 560px at 105% -10%, color-mix(in srgb, var(--saffron) 12%, transparent), transparent 62%),
+    radial-gradient(900px 520px at -15% 35%, color-mix(in srgb, var(--herb) 10%, transparent), transparent 60%);
+  background-attachment: fixed;
+}
+body::before { background: var(--header); }
+.grain { position: fixed; inset: 0; pointer-events: none; z-index: 100; background-image: var(--grain); opacity: var(--grain-op); mix-blend-mode: var(--grain-blend); }
+
+/* pattern helper */
+.patterned { position: relative; overflow: hidden; isolation: isolate; }
+.patterned::before { content: ""; position: absolute; inset: 0; z-index: 0; background: currentColor; opacity: .1; -webkit-mask: var(--zellige) 0 0 / 48px repeat; mask: var(--zellige) 0 0 / 48px repeat; pointer-events: none; transition: opacity .3s; }
+.patterned > * { position: relative; z-index: 2; }
+
+/* header */
+header.top { background: var(--header); color: var(--header-ink); border-bottom: 3px solid var(--gold); box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+header.top::before { opacity: .07; }
+.brand { color: var(--header-ink); }
+.brand small { color: color-mix(in srgb, var(--header-ink) 62%, transparent); }
+.brand-mark { background: var(--gold); box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+.brand .ar { font-family: var(--f-arabic); font-weight: 700; color: var(--gold); font-size: 1.15rem; margin-left: 6px; }
+nav.tabs { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); }
+nav.tabs a { color: color-mix(in srgb, var(--header-ink) 72%, transparent); transition: color .15s, background .15s; }
+nav.tabs a:hover { color: var(--header-ink); }
+nav.tabs a[aria-current="page"] { background: var(--header-ink); color: var(--header); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+nav.tabs .count { background: var(--gold); color: #2A1C04; }
+
+/* hero */
+.hero { color: var(--header-ink); background: linear-gradient(135deg, var(--herb-deep) 0%, var(--header) 75%); border-radius: 24px; padding: clamp(22px, 4vw, 40px); margin-bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; box-shadow: 0 18px 40px -18px rgba(10,30,20,.55); }
+.hero::before { opacity: .09; -webkit-mask-size: 64px; mask-size: 64px; }
+.hero::after { content: ""; position: absolute; z-index: 1; right: -120px; top: -140px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--gold) 38%, transparent), transparent 68%); pointer-events: none; }
+.hero .eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .14em; color: var(--gold); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.hero .eyebrow::before { content: ""; width: 12px; height: 12px; background: var(--gold); -webkit-mask: var(--star) center / contain no-repeat; mask: var(--star) center / contain no-repeat; }
+.hero h2 { font-family: var(--f-display); font-weight: 800; font-size: clamp(2rem, 5.2vw, 3.4rem); letter-spacing: -.035em; line-height: .98; margin: 10px 0 12px; text-wrap: balance; }
+.hero h2 em { font-style: normal; color: var(--gold); }
+.hero p { margin: 0 0 18px; max-width: 52ch; color: color-mix(in srgb, var(--header-ink) 80%, transparent); }
+.hero .ar-deco { position: absolute; z-index: 1; left: auto; right: 28px; bottom: -48px; font-family: var(--f-arabic); font-weight: 700; font-size: clamp(120px, 18vw, 210px); line-height: 1; color: var(--header-ink); opacity: .06; pointer-events: none; }
+.hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-stat { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 10px 16px; min-width: 100px; backdrop-filter: blur(6px); }
+.hero-stat b { display: block; font-family: var(--f-mono); font-size: 1.6rem; color: var(--gold); line-height: 1.1; }
+.hero-stat span { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; opacity: .75; }
+.hero .btn.primary { background: var(--gold); color: #2A1C04; border-color: var(--gold); box-shadow: 0 6px 18px -6px rgba(240,181,74,.7), inset 0 1px 0 rgba(255,255,255,.4); }
+@media (max-width: 720px) { .hero { grid-template-columns: minmax(0,1fr); } }
+
+/* buttons & controls */
+.btn { transition: transform .12s, box-shadow .15s, border-color .15s, background .15s; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--herb) 86%, #fff), var(--herb)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 12px -4px color-mix(in srgb, var(--herb) 60%, transparent); }
+.search input { box-shadow: inset 0 1px 2px rgba(0,0,0,.04); transition: border-color .15s, box-shadow .15s; }
+.search input:focus { border-color: var(--herb); box-shadow: 0 0 0 4px color-mix(in srgb, var(--herb) 18%, transparent); outline: none; }
+.chip { transition: all .15s; }
+.chip:hover { border-color: var(--herb); color: var(--fg); }
+
+/* recipe cards */
+.grid { gap: 18px; }
+.card { padding: 0; gap: 0; overflow: hidden; border-radius: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.card:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -16px color-mix(in srgb, var(--cc) 55%, transparent); border-color: color-mix(in srgb, var(--cc) 50%, var(--line)); }
+.card:hover .cover::before { opacity: .26; }
+.card .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.cover { background: var(--cc); color: #fff; height: 118px; display: flex; align-items: flex-end; justify-content: space-between; padding: 12px 14px; gap: 8px; }
+.cover::before { opacity: .17; -webkit-mask-size: 40px; mask-size: 40px; }
+.cover::after { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.22), transparent 55%), linear-gradient(180deg, transparent 35%, rgba(0,0,0,.3)); pointer-events: none; }
+.patterned > .glyph { position: absolute; z-index: 1; right: -4px; top: -30px; font-family: var(--f-display); font-weight: 800; font-size: 128px; line-height: 1; color: #fff; opacity: .2; letter-spacing: -.05em; pointer-events: none; }
+.pill { background: rgba(0,0,0,.26); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(6px); color: #fff; border-radius: 999px; padding: 3px 10px; font-size: .74rem; font-weight: 600; font-family: var(--f-mono); display: inline-flex; gap: 5px; align-items: center; }
+.tag { background: color-mix(in srgb, var(--surface-2) 80%, transparent); border: 1px solid var(--line); }
+
+/* detail cover */
+.dcover { grid-column: 1 / -1; background: var(--cc); color: #fff; border-radius: 24px; padding: clamp(22px, 4vw, 38px); min-height: 220px; display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; box-shadow: 0 22px 44px -22px color-mix(in srgb, var(--cc) 75%, transparent); }
+.dcover::before { opacity: .16; -webkit-mask-size: 56px; mask-size: 56px; }
+.dcover::after { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(90% 120% at 100% 0%, rgba(255,255,255,.2), transparent 55%), linear-gradient(180deg, transparent 20%, rgba(0,0,0,.35)); pointer-events: none; }
+.dcover.patterned > .glyph { font-size: clamp(180px, 26vw, 300px); top: -60px; right: 10px; opacity: .14; }
+.dcover h2 { font-family: var(--f-display); font-size: clamp(1.9rem, 4.6vw, 3.1rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.02; margin: 0 0 12px; max-width: 20ch; text-wrap: balance; text-shadow: 0 2px 16px rgba(0,0,0,.18); }
+.dcover .meta, .dcover .meta b { color: rgba(255,255,255,.88); }
+.dcover .tag { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: #fff; }
+.dcover .btn { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.32); color: #fff; backdrop-filter: blur(6px); }
+.dcover .btn:hover { background: rgba(255,255,255,.24); }
+.dcover .btn.primary { background: #fff; color: #17211C; border-color: #fff; box-shadow: 0 6px 16px -6px rgba(0,0,0,.4); }
+.dcover .btn.danger { color: #fff; }
+.back { margin-bottom: 16px; }
+
+/* panels */
+.panel { border-radius: 20px; background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--bg))); box-shadow: var(--shadow); }
+.panel h3 { display: flex; align-items: center; gap: 9px; font-size: 1.15rem; letter-spacing: -.01em; }
+.panel h3::before { content: ""; flex: none; width: 14px; height: 14px; background: var(--saffron); -webkit-mask: var(--star) center / contain no-repeat; mask: var(--star) center / contain no-repeat; }
+.scaler { color: var(--herb); background: linear-gradient(135deg, var(--herb-soft), color-mix(in srgb, var(--herb-soft) 55%, var(--saffron-soft))); border: 1px solid color-mix(in srgb, var(--herb) 20%, transparent); border-radius: 14px; }
+.scaler::before { opacity: .07; -webkit-mask-size: 36px; mask-size: 36px; }
+.scaler .label { color: var(--fg); opacity: .7; }
+.stepper input { color: var(--fg); }
+.ing-list li { border-bottom-style: dashed; }
+.steps li::before { background: var(--herb-soft); border-color: color-mix(in srgb, var(--herb) 50%, transparent); }
+.note { border: 1px solid color-mix(in srgb, var(--saffron) 30%, transparent); background: linear-gradient(135deg, var(--saffron-soft), color-mix(in srgb, var(--saffron-soft) 60%, var(--surface))); }
+
+/* planner */
+.stat { border-radius: 16px; box-shadow: var(--shadow); background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 92%, var(--bg))); }
+.stat b { color: var(--herb); }
+.plan { border-radius: 20px; box-shadow: var(--shadow); }
+.plan .h { color: var(--header-ink); background: var(--header); }
+.plan .h::before { opacity: .08; -webkit-mask-size: 36px; mask-size: 36px; }
+.plan .day strong { font-size: 1.05rem; }
+.meal { background: color-mix(in srgb, var(--cc) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--cc) 32%, transparent); transition: transform .15s, box-shadow .15s; }
+.meal:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--cc) 70%, transparent); }
+.meal-name { display: flex; gap: 7px; align-items: flex-start; }
+.meal-name::before { content: ""; flex: none; width: 9px; height: 9px; margin-top: 5px; background: var(--cc); -webkit-mask: var(--star) center / contain no-repeat; mask: var(--star) center / contain no-repeat; }
+.add-slot { transition: all .15s; }
+.add-slot:hover { background: color-mix(in srgb, var(--herb) 6%, transparent); }
+@media (max-width: 760px) { .plan .day { background: var(--header); color: var(--header-ink); border-color: var(--header); } .plan .day span { color: color-mix(in srgb, var(--header-ink) 70%, transparent); } }
+
+/* shopping */
+.progress { height: 8px; }
+.progress div { background: linear-gradient(90deg, var(--herb), var(--gold)); }
+.shop-list li { border-bottom-style: dashed; }
+.modal { border-radius: 22px; border: 1px solid var(--line); }
+.overlay { backdrop-filter: blur(4px); }
+.filters { display: grid; gap: 10px; margin: -6px 0 22px; }
+.filter-row { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+@media (max-width: 560px) { .filter-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+.patterned > .photo { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transition: transform .5s ease; }
+.has-photo::before { opacity: 0 !important; }
+.has-photo > .glyph { display: none; }
+.cover.has-photo { height: 160px; }
+.cover.has-photo::after { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 35%, transparent 55%, rgba(0,0,0,.5)); }
+.card:hover .cover.has-photo > .photo { transform: scale(1.05); }
+.dcover.has-photo { min-height: 320px; }
+.dcover.has-photo::after { background: linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,.72) 100%); }
+.credit { margin: 16px 0 0; font-size: .78rem; color: var(--muted); }
+.credit a { color: inherit; }
+.chip .n { font-family: var(--f-mono); font-size: .7rem; opacity: .65; margin-left: 2px; }
+.cover .cuisine { position: absolute; top: 12px; left: 14px; z-index: 2; font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.25); }
+</style>
+
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* ---------- Units & scaling ---------- */
+const UNITS = {
+  g: { dim: "mass", f: 1 }, kg: { dim: "mass", f: 1000 }, oz: { dim: "mass", f: 28.3495 }, lb: { dim: "mass", f: 453.592 },
+  ml: { dim: "vol", f: 1 }, l: { dim: "vol", f: 1000 }, tsp: { dim: "vol", f: 4.929 }, tbsp: { dim: "vol", f: 14.787 },
+  cup: { dim: "vol", f: 236.588 }, "fl oz": { dim: "vol", f: 29.574 },
+  pc: { dim: "count" }, clove: { dim: "count" }, pinch: { dim: "count" }, can: { dim: "count" }, bunch: { dim: "count" }, slice: { dim: "count" },
+};
+const UNIT_KEYS = Object.keys(UNITS);
+const PLURAL = { clove: "cloves", pinch: "pinches", can: "cans", bunch: "bunches", slice: "slices", cup: "cups" };
+const FRACS = [[0, ""], [1/8, "⅛"], [1/4, "¼"], [1/3, "⅓"], [3/8, "⅜"], [1/2, "½"], [5/8, "⅝"], [2/3, "⅔"], [3/4, "¾"], [7/8, "⅞"], [1, ""]];
+
+function fraction(x) {
+  if (x <= 0) return "0";
+  if (x < 0.1) return x.toFixed(2).replace(/0+$/, "");
+  let whole = Math.floor(x), fr = x - whole, best = FRACS[0];
+  for (const c of FRACS) if (Math.abs(c[0] - fr) < Math.abs(best[0] - fr)) best = c;
+  if (best[0] === 1) { whole += 1; best = FRACS[0]; }
+  if (whole === 0) return best[1] || "0";
+  return whole + best[1];
+}
+function formatQty(q, u) {
+  if (u === "g" || u === "ml") return String(q < 10 ? Math.round(q * 10) / 10 : q < 100 ? Math.round(q) : Math.round(q / 5) * 5);
+  if (u === "kg" || u === "l") return String(Math.round(q * 100) / 100);
+  if (u === "oz" && q >= 4) return String(Math.round(q * 2) / 2);
+  return fraction(q);
+}
+function unitLabel(q, u) {
+  if (u === "pc") return "";
+  return q > 1.01 && PLURAL[u] ? PLURAL[u] : u;
+}
+function fromBase(base, dim, sys) {
+  if (dim === "mass") {
+    if (sys === "us") { const oz = base / 28.3495; return oz >= 16 ? { q: oz / 16, u: "lb" } : { q: oz, u: "oz" }; }
+    return base >= 1000 ? { q: base / 1000, u: "kg" } : { q: base, u: "g" };
+  }
+  if (sys === "us") {
+    if (base >= 59) return { q: base / 236.588, u: "cup" };
+    if (base >= 14.7) return { q: base / 14.787, u: "tbsp" };
+    return { q: base / 4.929, u: "tsp" };
+  }
+  if (base >= 1000) return { q: base / 1000, u: "l" };
+  if (base >= 30) return { q: base, u: "ml" };
+  if (base >= 14.7) return { q: base / 14.787, u: "tbsp" };
+  return { q: base / 4.929, u: "tsp" };
+}
+function convert(q, u, sys) {
+  const def = UNITS[u];
+  if (!def || def.dim === "count" || sys === "original") return { q, u };
+  if (sys === "metric" && (u === "tsp" || u === "tbsp")) return { q, u };
+  return fromBase(q * def.f, def.dim, sys);
+}
+function show(q, u, sys) {
+  const c = convert(q, u, sys);
+  return { qty: formatQty(c.q, c.u), unit: unitLabel(c.q, c.u) };
+}
+function parseQty(t) {
+  t = String(t).trim();
+  if (!t) return NaN;
+  const uni = { "½": .5, "¼": .25, "¾": .75, "⅓": 1/3, "⅔": 2/3, "⅛": .125 };
+  let total = 0;
+  for (const part of t.split(/\s+/)) {
+    if (uni[part] !== undefined) total += uni[part];
+    else if (/^\d+\/\d+$/.test(part)) { const [a, b] = part.split("/").map(Number); total += a / b; }
+    else if (/^\d*[.,]?\d+$/.test(part)) total += parseFloat(part.replace(",", "."));
+    else return NaN;
+  }
+  return total;
+}
+
+/* ---------- Sample data ---------- */
+const I = (qty, unit, name) => ({ qty, unit, name });
+const SAMPLE_RECIPES = [
+  { id: "tagine", name: "Chicken Tagine with Preserved Lemon & Olives", servings: 4, time: 90, tags: ["Moroccan", "Dinner"],
+    ingredients: [I(1.2, "kg", "chicken thighs, bone-in"), I(2, "pc", "onion, grated"), I(4, "clove", "garlic"), I(3, "tbsp", "olive oil"), I(1, "tsp", "ground ginger"), I(1, "tsp", "ground turmeric"), I(1, "pinch", "saffron threads"), I(1, "pc", "preserved lemon"), I(150, "g", "green olives"), I(1, "bunch", "fresh coriander"), I(250, "ml", "chicken stock")],
+    steps: ["Rub the chicken with garlic, ginger, turmeric, crumbled saffron, salt and half the olive oil. Rest 30 minutes if you have time.", "Warm the remaining oil in the tagine or a heavy pot. Add the grated onion and cook gently until soft and golden, about 10 minutes.", "Add the chicken skin-side down with the stock and half the coriander, tied. Cover and simmer on low heat for 45 minutes.", "Rinse the preserved lemon, discard the pulp and slice the peel. Add it with the olives and cook uncovered 10 more minutes so the sauce reduces.", "Scatter over the rest of the chopped coriander. Serve with khobz or couscous."],
+    notes: "A clay tagine needs a heat diffuser on gas. A Dutch oven gives the same result." },
+  { id: "harira", name: "Harira", servings: 6, time: 75, tags: ["Moroccan", "Soup", "Dinner"],
+    ingredients: [I(300, "g", "lamb shoulder, diced"), I(1, "pc", "onion"), I(2, "pc", "celery stalks"), I(800, "g", "crushed tomatoes"), I(100, "g", "red lentils"), I(1, "can", "chickpeas, drained"), I(3, "tbsp", "flour"), I(2, "l", "water"), I(1, "bunch", "fresh coriander"), I(1, "tsp", "ground cinnamon"), I(1, "tsp", "ground ginger"), I(50, "g", "vermicelli"), I(1, "pc", "lemon")],
+    steps: ["Finely chop onion, celery and half the coriander. Brown the lamb in a large pot with a little oil.", "Add the chopped vegetables, cinnamon, ginger, pepper and salt. Stir for 2 minutes.", "Add the tomatoes, lentils and water. Bring to a boil, then simmer covered for 45 minutes.", "Add chickpeas and vermicelli. Whisk the flour into a cup of cold water and pour it in slowly, stirring, until the soup turns silky (tadouira).", "Simmer 10 minutes. Finish with the remaining coriander and serve with lemon wedges and dates."],
+    notes: "Traditionally served at iftar during Ramadan." },
+  { id: "couscous", name: "Couscous with Seven Vegetables", servings: 6, time: 120, tags: ["Moroccan", "Lunch", "Festive"],
+    ingredients: [I(500, "g", "medium couscous"), I(600, "g", "lamb shoulder, in large pieces"), I(2, "pc", "onion"), I(3, "pc", "ripe tomatoes"), I(3, "pc", "carrots"), I(2, "pc", "turnips"), I(2, "pc", "zucchini"), I(400, "g", "butternut squash"), I(0.25, "pc", "white cabbage"), I(1, "can", "chickpeas, drained"), I(3, "tbsp", "olive oil"), I(30, "g", "smen or butter"), I(1, "tsp", "ground ginger"), I(1, "tsp", "ground turmeric"), I(1, "pinch", "saffron threads"), I(1, "bunch", "fresh coriander")],
+    steps: ["In the base of a couscoussier, brown the lamb with sliced onion, olive oil, ginger, turmeric, saffron, pepper and salt.", "Add grated tomatoes, the coriander tied in a bundle and 2.5 litres of water. Cover and simmer for 45 minutes.", "Meanwhile moisten the couscous with a little salted water and oil, rub between your palms, then steam it on top of the pot for 15 minutes once steam rises through.", "Tip the couscous into a wide dish, break up the lumps, sprinkle with more water and steam again. Repeat a third time for light, separate grains.", "Add carrots, turnips and cabbage to the broth for 20 minutes, then zucchini, squash and chickpeas for the last 15.", "Rub the smen into the hot couscous. Mound it on a platter, make a well, arrange meat and vegetables in it and ladle broth over."],
+    notes: "The traditional Friday lunch. Serve extra broth on the side so everyone can moisten their own portion." },
+  { id: "pastilla", name: "Chicken Pastilla", servings: 8, time: 150, tags: ["Moroccan", "Dinner", "Festive"],
+    ingredients: [I(1.2, "kg", "chicken thighs, bone-in"), I(3, "pc", "onion"), I(150, "g", "butter"), I(2, "tsp", "ground cinnamon"), I(1, "tsp", "ground ginger"), I(1, "pinch", "saffron threads"), I(1, "bunch", "flat-leaf parsley"), I(6, "pc", "eggs"), I(250, "g", "blanched almonds"), I(4, "tbsp", "icing sugar"), I(12, "pc", "warqa or filo sheets"), I(1, "tbsp", "orange blossom water")],
+    steps: ["Cook the chicken with grated onion, 50 g butter, ginger, saffron, 1 tsp cinnamon, parsley and a glass of water for 1 hour.", "Lift out the chicken, shred it and discard skin and bones. Reduce the onion sauce until thick, then stir in the beaten eggs over low heat until softly scrambled.", "Fry the almonds in a little butter until golden, then grind them with the icing sugar, remaining cinnamon and orange blossom water.", "Butter a round tin and overlap sheets of warqa so they hang over the edge. Layer the almond mix, the egg sauce, then the chicken.", "Fold the overhanging sheets over, top with two more buttered sheets and tuck the edges under.", "Bake at 180°C for 25–30 minutes until golden. Dust with icing sugar and lines of cinnamon before serving."],
+    notes: "Sweet and savoury is the point. Pigeon is the classic filling, and seafood pastilla is a popular variation." },
+  { id: "kefta", name: "Kefta Tagine with Eggs", servings: 4, time: 45, tags: ["Moroccan", "Dinner"],
+    ingredients: [I(500, "g", "minced beef"), I(1, "pc", "onion"), I(1, "bunch", "flat-leaf parsley"), I(2, "tsp", "ground cumin"), I(2, "tsp", "sweet paprika"), I(800, "g", "crushed tomatoes"), I(3, "clove", "garlic"), I(3, "tbsp", "olive oil"), I(4, "pc", "eggs"), I(0.5, "tsp", "chili flakes")],
+    steps: ["Mix the beef with grated onion, half the parsley, 1 tsp cumin, 1 tsp paprika and salt. Roll into small walnut-sized balls.", "In a tagine or wide pan, cook the garlic in oil, then add the tomatoes, the remaining spices, chili and half the remaining parsley. Simmer 15 minutes.", "Drop in the kefta, cover and cook 15 minutes, turning once.", "Crack the eggs between the meatballs, cover and cook until the whites set.", "Scatter the last of the parsley and eat straight from the pot with bread."] },
+  { id: "prunes", name: "Lamb Tagine with Prunes & Almonds", servings: 6, time: 150, tags: ["Moroccan", "Dinner", "Festive"],
+    ingredients: [I(1.2, "kg", "lamb shoulder, in large pieces"), I(2, "pc", "onion"), I(40, "g", "butter"), I(2, "tbsp", "olive oil"), I(1, "tsp", "ground ginger"), I(1.5, "tsp", "ground cinnamon"), I(1, "pinch", "saffron threads"), I(250, "g", "prunes"), I(3, "tbsp", "honey"), I(100, "g", "blanched almonds"), I(1, "tbsp", "sesame seeds"), I(500, "ml", "water")],
+    steps: ["Put the lamb in a heavy pot with grated onion, butter, oil, ginger, 1 tsp cinnamon, saffron, salt and pepper. Turn to coat.", "Add the water, cover and simmer gently for 1 hour 45 minutes until the meat is very tender.", "Simmer the prunes in a ladle of the sauce with the honey and remaining cinnamon for 10 minutes until glossy.", "Fry the almonds in a little oil until golden and toast the sesame seeds.", "Reduce the meat sauce if needed. Serve the lamb topped with prunes, almonds and sesame."],
+    notes: "Often served at weddings and Eid. A few strips of orange peel in the prunes is a nice touch." },
+  { id: "zaalouk", name: "Zaalouk", servings: 4, time: 40, tags: ["Moroccan", "Lunch", "Vegetarian"],
+    ingredients: [I(2, "pc", "aubergines"), I(4, "pc", "ripe tomatoes"), I(3, "clove", "garlic"), I(4, "tbsp", "olive oil"), I(1, "tsp", "ground cumin"), I(1, "tsp", "sweet paprika"), I(1, "bunch", "fresh coriander"), I(0.5, "pc", "lemon")],
+    steps: ["Peel the aubergines in stripes and cut into cubes. Steam or boil for 15 minutes until soft, then drain well.", "Grate the tomatoes and cook them in the oil with crushed garlic, cumin and paprika for 10 minutes.", "Add the aubergine and mash it into the sauce with a fork as it cooks for another 10 minutes, until thick and jammy.", "Stir in chopped coriander and a squeeze of lemon. Serve warm or at room temperature with bread."] },
+  { id: "bissara", name: "Bissara", servings: 4, time: 60, tags: ["Moroccan", "Soup", "Vegetarian"],
+    ingredients: [I(300, "g", "dried split fava beans"), I(4, "clove", "garlic"), I(1.5, "l", "water"), I(4, "tbsp", "olive oil"), I(2, "tsp", "ground cumin"), I(1, "tsp", "sweet paprika"), I(1, "pc", "lemon")],
+    steps: ["Rinse the fava beans and put them in a pot with the garlic and water.", "Simmer for 45 minutes, skimming, until the beans fall apart.", "Blend until smooth, adding hot water for a soup or less for a thick dip. Season with salt and half the cumin.", "Serve in bowls with a generous pour of olive oil, a dusting of cumin and paprika, and lemon on the side."],
+    notes: "A winter street breakfast across northern Morocco." },
+  { id: "msemen", name: "Msemen", servings: 8, time: 60, tags: ["Moroccan", "Breakfast"],
+    ingredients: [I(400, "g", "plain flour"), I(150, "g", "fine semolina"), I(1, "tsp", "sugar"), I(1, "tsp", "salt"), I(1, "tsp", "instant yeast"), I(300, "ml", "warm water"), I(80, "ml", "vegetable oil"), I(50, "g", "butter, softened")],
+    steps: ["Mix flour, 100 g semolina, sugar, salt and yeast. Add the water gradually and knead 10 minutes until very smooth and soft.", "Divide into 16 balls, coat them in oil and rest 15 minutes.", "On an oiled surface, spread a ball paper-thin. Dot with butter, sprinkle with semolina and fold into a square: thirds one way, then thirds the other.", "Flatten each square gently and cook on a hot dry pan for 2–3 minutes per side until golden and flaky.", "Serve warm with honey and butter, or with mint tea."] },
+  { id: "baghrir", name: "Baghrir", servings: 6, time: 50, tags: ["Moroccan", "Breakfast", "Sweet"],
+    ingredients: [I(300, "g", "fine semolina"), I(60, "g", "plain flour"), I(2, "tsp", "instant yeast"), I(2, "tsp", "baking powder"), I(1, "tbsp", "sugar"), I(0.5, "tsp", "salt"), I(600, "ml", "warm water"), I(60, "g", "butter"), I(4, "tbsp", "honey")],
+    steps: ["Blend everything except the butter and honey for 2 minutes until completely smooth.", "Cover and rest 30 minutes until the batter is bubbly.", "Ladle onto a non-stick pan over medium heat. Cook on one side only until the top is covered in holes and no longer wet. Do not flip.", "Cool in a single layer so they don't stick.", "Warm the butter and honey together and pour over the stacked pancakes."],
+    notes: "Known as the thousand-hole pancake. Makes about 18." },
+  { id: "atay", name: "Moroccan Mint Tea", servings: 4, time: 10, tags: ["Moroccan", "Drink"],
+    ingredients: [I(1, "tbsp", "gunpowder green tea"), I(1, "bunch", "fresh spearmint"), I(4, "tbsp", "sugar"), I(1, "l", "water")],
+    steps: ["Bring the water to a boil. Put the tea in the teapot, add a small glass of boiling water, swirl and pour it away. This rinses the leaves.", "Add the mint and sugar, then fill the pot with boiling water.", "Let it brew on low heat for 3–4 minutes.", "Pour a glass and return it to the pot two or three times to mix.", "Serve from a height so a foam forms on each glass."] },
+  { id: "pancakes", name: "Buttermilk Pancakes", servings: 4, time: 25, tags: ["American", "Breakfast", "Sweet"],
+    ingredients: [I(2, "cup", "all-purpose flour"), I(2, "tbsp", "sugar"), I(2, "tsp", "baking powder"), I(0.5, "tsp", "baking soda"), I(0.5, "tsp", "salt"), I(2, "cup", "buttermilk"), I(2, "pc", "eggs"), I(3, "tbsp", "butter, melted")],
+    steps: ["Whisk flour, sugar, baking powder, soda and salt in a large bowl.", "In another bowl whisk buttermilk, eggs and melted butter.", "Pour wet into dry and fold until just combined. Lumps are fine.", "Cook ¼-cup scoops on a buttered pan over medium heat until bubbles form, then flip. About 2 minutes per side."] },
+  { id: "shakshuka", name: "Shakshuka", servings: 2, time: 30, tags: ["Tunisian", "Breakfast", "Vegetarian"],
+    ingredients: [I(2, "tbsp", "olive oil"), I(1, "pc", "onion"), I(1, "pc", "red bell pepper"), I(3, "clove", "garlic"), I(1, "tsp", "ground cumin"), I(1, "tsp", "sweet paprika"), I(400, "g", "crushed tomatoes"), I(4, "pc", "eggs"), I(50, "g", "feta")],
+    steps: ["Soften sliced onion and pepper in the oil for 8 minutes.", "Add garlic, cumin and paprika and cook 1 minute until fragrant.", "Pour in the tomatoes, season and simmer 10 minutes until thick.", "Make wells and crack in the eggs. Cover and cook 5–7 minutes until whites set.", "Crumble feta over and serve straight from the pan with bread."] },
+  { id: "aglio", name: "Spaghetti Aglio e Olio", servings: 2, time: 20, tags: ["Italian", "Dinner", "Quick", "Vegetarian"],
+    ingredients: [I(200, "g", "spaghetti"), I(80, "ml", "olive oil"), I(6, "clove", "garlic"), I(0.5, "tsp", "chili flakes"), I(15, "g", "flat-leaf parsley"), I(30, "g", "parmesan")],
+    steps: ["Boil spaghetti in well-salted water until 1 minute short of al dente. Save a mug of pasta water.", "Meanwhile warm the oil with thinly sliced garlic over low heat until pale gold. Add chili flakes.", "Toss the pasta into the pan with a splash of pasta water until glossy.", "Finish with chopped parsley and grated parmesan."] },
+  { id: "oats", name: "Overnight Oats", servings: 1, time: 5, tags: ["Breakfast", "Quick"],
+    ingredients: [I(0.5, "cup", "rolled oats"), I(0.5, "cup", "milk"), I(0.25, "cup", "plain yogurt"), I(1, "tbsp", "honey"), I(1, "tsp", "chia seeds"), I(75, "g", "mixed berries")],
+    steps: ["Stir oats, milk, yogurt, honey and chia together in a jar.", "Cover and refrigerate overnight, at least 6 hours.", "Top with berries in the morning."] },
+  { id: "greek", name: "Greek Village Salad", servings: 4, time: 15, tags: ["Greek", "Lunch", "Vegetarian", "Quick"],
+    ingredients: [I(4, "pc", "ripe tomatoes"), I(1, "pc", "cucumber"), I(0.5, "pc", "red onion"), I(200, "g", "feta"), I(80, "g", "kalamata olives"), I(4, "tbsp", "olive oil"), I(1, "tbsp", "red wine vinegar"), I(1, "tsp", "dried oregano")],
+    steps: ["Cut tomatoes into wedges and cucumber into thick half-moons. Slice the onion thinly.", "Combine in a wide bowl with the olives.", "Lay the feta on top as a slab, drizzle with oil and vinegar, and sprinkle oregano."] },
+];
+SAMPLE_RECIPES.push(
+  { id: "teriyaki", name: "Chicken Teriyaki", servings: 4, time: 30, tags: ["Japanese", "Dinner", "Quick"],
+    ingredients: [I(700, "g", "chicken thighs, boneless"), I(4, "tbsp", "soy sauce"), I(4, "tbsp", "mirin"), I(2, "tbsp", "sake"), I(1, "tbsp", "sugar"), I(15, "g", "fresh ginger, grated"), I(1, "tbsp", "vegetable oil"), I(2, "pc", "spring onions"), I(1, "tsp", "sesame seeds"), I(300, "g", "short-grain rice")],
+    steps: ["Rinse the rice until the water runs clear and cook it.", "Stir soy sauce, mirin, sake, sugar and ginger together.", "Pat the chicken dry and fry skin-side down in the oil over medium heat for 7 minutes until crisp. Flip and cook 4 minutes more.", "Wipe out excess fat, pour in the sauce and let it bubble, turning the chicken, until thick and glossy.", "Slice the chicken, spoon over the glaze and top with sliced spring onion and sesame. Serve with the rice."] },
+  { id: "chana", name: "Chana Masala", servings: 4, time: 40, tags: ["Indian", "Dinner", "Vegetarian"],
+    ingredients: [I(3, "tbsp", "vegetable oil"), I(1, "tsp", "cumin seeds"), I(2, "pc", "onion"), I(4, "clove", "garlic"), I(20, "g", "fresh ginger, grated"), I(1, "pc", "green chili"), I(400, "g", "crushed tomatoes"), I(2, "can", "chickpeas, drained"), I(2, "tsp", "garam masala"), I(2, "tsp", "ground coriander"), I(0.5, "tsp", "ground turmeric"), I(1, "bunch", "fresh coriander"), I(0.5, "pc", "lemon")],
+    steps: ["Heat the oil and sizzle the cumin seeds for 30 seconds.", "Add finely chopped onion and cook 10 minutes until deep golden.", "Add garlic, ginger and chili for 2 minutes, then the ground coriander, turmeric and half the garam masala.", "Pour in the tomatoes and cook until the oil separates, about 8 minutes.", "Add the chickpeas and a cup of water. Simmer 15 minutes, crushing a few chickpeas to thicken.", "Finish with the rest of the garam masala, lemon juice and chopped coriander. Serve with rice or naan."] },
+  { id: "tinga", name: "Chicken Tinga Tacos", servings: 4, time: 45, tags: ["Mexican", "Dinner"],
+    ingredients: [I(600, "g", "chicken breasts"), I(1, "pc", "onion"), I(3, "clove", "garlic"), I(400, "g", "crushed tomatoes"), I(2, "pc", "chipotles in adobo"), I(1, "tsp", "dried oregano"), I(2, "tbsp", "vegetable oil"), I(12, "pc", "corn tortillas"), I(1, "pc", "avocado"), I(0.5, "pc", "red onion"), I(1, "bunch", "fresh coriander"), I(2, "pc", "lime")],
+    steps: ["Poach the chicken in salted water for 20 minutes, then shred it.", "Blend the tomatoes, chipotles, garlic and oregano until smooth.", "Fry sliced onion in the oil until soft, pour in the sauce and simmer 5 minutes.", "Fold in the chicken and cook until the sauce clings, about 5 minutes.", "Warm the tortillas in a dry pan. Fill with tinga, sliced avocado, red onion and coriander, and squeeze over lime."] },
+  { id: "greencurry", name: "Thai Green Curry", servings: 4, time: 35, tags: ["Thai", "Dinner"],
+    ingredients: [I(3, "tbsp", "green curry paste"), I(400, "ml", "coconut milk"), I(500, "g", "chicken thighs, boneless"), I(1, "pc", "aubergines"), I(150, "g", "green beans"), I(2, "tbsp", "fish sauce"), I(1, "tbsp", "palm sugar"), I(4, "pc", "kaffir lime leaves"), I(1, "bunch", "Thai basil"), I(1, "tbsp", "vegetable oil"), I(300, "g", "jasmine rice")],
+    steps: ["Cook the jasmine rice.", "Heat the oil with the thick cream from the top of the coconut milk until it splits. Fry the curry paste in it for 2 minutes.", "Add the sliced chicken and stir until coated, then the rest of the coconut milk, a splash of water and torn lime leaves.", "Add the aubergine and beans and simmer 10 minutes.", "Season with fish sauce and palm sugar, then stir in the basil off the heat."] },
+  { id: "ratatouille", name: "Ratatouille", servings: 6, time: 75, tags: ["French", "Dinner", "Vegetarian"],
+    ingredients: [I(1, "pc", "aubergines"), I(2, "pc", "zucchini"), I(2, "pc", "red bell pepper"), I(2, "pc", "onion"), I(6, "pc", "ripe tomatoes"), I(4, "clove", "garlic"), I(6, "tbsp", "olive oil"), I(2, "tsp", "herbes de Provence"), I(1, "bunch", "fresh basil")],
+    steps: ["Cut all the vegetables into 2 cm pieces, keeping them separate.", "Fry the aubergine, then the zucchini, then the peppers, each in some of the oil until lightly golden. Set aside.", "Soften the onion and garlic in the same pan, then add the chopped tomatoes and herbes de Provence. Simmer 10 minutes.", "Return all the vegetables, cover and cook gently for 30 minutes.", "Season, tear in the basil and serve warm or at room temperature."] },
+  { id: "tortilla", name: "Tortilla Española", servings: 6, time: 50, tags: ["Spanish", "Lunch", "Vegetarian"],
+    ingredients: [I(700, "g", "potatoes"), I(1, "pc", "onion"), I(6, "pc", "eggs"), I(250, "ml", "olive oil"), I(1, "tsp", "salt")],
+    steps: ["Peel and thinly slice the potatoes and onion.", "Poach them slowly in the olive oil over low heat for 20 minutes until tender but not browned. Drain, keeping the oil.", "Beat the eggs with the salt, fold in the potatoes and rest 10 minutes.", "Heat 2 tbsp of the oil in a 24 cm pan, pour in the mixture and cook on low for 6 minutes.", "Flip onto a plate, slide back into the pan and cook 3 minutes more. The centre should stay just set."] },
+  { id: "hummus", name: "Hummus", servings: 6, time: 15, tags: ["Lebanese", "Lunch", "Vegetarian", "Quick"],
+    ingredients: [I(2, "can", "chickpeas, drained"), I(120, "g", "tahini"), I(1, "pc", "lemon"), I(1, "clove", "garlic"), I(4, "tbsp", "ice water"), I(0.5, "tsp", "ground cumin"), I(2, "tbsp", "olive oil"), I(0.5, "tsp", "sweet paprika")],
+    steps: ["Blend the tahini with the lemon juice and garlic for 1 minute until pale.", "Add the chickpeas, cumin and salt and blend 3 minutes.", "With the motor running, add the ice water a spoon at a time until very smooth and fluffy.", "Spread in a shallow bowl, swirl a well and fill it with olive oil and a pinch of paprika."] },
+  { id: "risotto", name: "Mushroom Risotto", servings: 4, time: 40, tags: ["Italian", "Dinner", "Vegetarian"],
+    ingredients: [I(320, "g", "arborio rice"), I(400, "g", "mushrooms"), I(1, "pc", "onion"), I(2, "clove", "garlic"), I(120, "ml", "dry white wine"), I(1.2, "l", "vegetable stock"), I(40, "g", "butter"), I(60, "g", "parmesan"), I(2, "tbsp", "olive oil"), I(1, "bunch", "flat-leaf parsley")],
+    steps: ["Keep the stock at a gentle simmer.", "Fry the sliced mushrooms in half the oil until browned. Set aside.", "Soften the onion and garlic in the remaining oil, add the rice and toast 2 minutes.", "Add the wine and let it evaporate, then add stock a ladle at a time, stirring, for about 18 minutes.", "Stir in the mushrooms, butter and parmesan off the heat. Rest 2 minutes and finish with parsley."] },
+  { id: "koshari", name: "Koshari", servings: 6, time: 60, tags: ["Egyptian", "Lunch", "Vegetarian"],
+    ingredients: [I(200, "g", "brown lentils"), I(200, "g", "long-grain rice"), I(200, "g", "small pasta"), I(1, "can", "chickpeas, drained"), I(3, "pc", "onion"), I(120, "ml", "vegetable oil"), I(4, "clove", "garlic"), I(400, "g", "crushed tomatoes"), I(2, "tbsp", "white vinegar"), I(1, "tsp", "ground cumin"), I(0.5, "tsp", "chili flakes")],
+    steps: ["Slice the onions thinly and fry in the oil until dark and crisp. Drain and keep the oil.", "Boil the lentils for 15 minutes, then add the rice with a spoon of the onion oil and enough water to cover. Cook covered until tender.", "Cook the pasta separately.", "For the sauce, fry the garlic in onion oil, add tomatoes, cumin, chili and vinegar, and simmer 10 minutes.", "Layer rice and lentils, pasta and chickpeas. Top with tomato sauce and a pile of crispy onions."] },
+  { id: "menemen", name: "Menemen", servings: 2, time: 20, tags: ["Turkish", "Breakfast", "Quick", "Vegetarian"],
+    ingredients: [I(2, "tbsp", "olive oil"), I(10, "g", "butter"), I(2, "pc", "green peppers"), I(3, "pc", "ripe tomatoes"), I(4, "pc", "eggs"), I(1, "tsp", "Aleppo pepper")],
+    steps: ["Soften the sliced peppers in the oil and butter for 5 minutes.", "Add grated tomatoes and cook until most of the liquid is gone.", "Pour in the lightly beaten eggs and stir gently, just until softly set.", "Sprinkle with Aleppo pepper and serve in the pan with crusty bread."] },
+  { id: "bibimbap", name: "Bibimbap", servings: 4, time: 50, tags: ["Korean", "Dinner"],
+    ingredients: [I(300, "g", "short-grain rice"), I(300, "g", "beef sirloin"), I(3, "tbsp", "soy sauce"), I(2, "tbsp", "sesame oil"), I(1, "tbsp", "sugar"), I(3, "clove", "garlic"), I(200, "g", "spinach"), I(2, "pc", "carrots"), I(200, "g", "bean sprouts"), I(150, "g", "shiitake mushrooms"), I(4, "pc", "eggs"), I(4, "tbsp", "gochujang")],
+    steps: ["Cook the rice. Slice the beef thinly and marinate it with soy sauce, sugar, half the garlic and half the sesame oil.", "Blanch the spinach and bean sprouts separately and season each with a little sesame oil, garlic and salt.", "Stir-fry the julienned carrots and sliced mushrooms separately for 2 minutes each.", "Stir-fry the beef over high heat until just cooked. Fry the eggs sunny side up.", "Fill bowls with rice, arrange each topping in its own section, add an egg and a spoon of gochujang. Mix everything together at the table."] },
+);
+/* Dish photos from Wikimedia Commons: [image, source page, photographer, licence] */
+const WM = "https://thumb.wikimedia.org/wikipedia/commons/", UP = "https://upload.wikimedia.org/wikipedia/commons/", CP = "https://commons.wikimedia.org/wiki/File:";
+const PHOTOS = {
+  tagine: [WM + "thumb/8/8a/Moroccan_food-Chicken_tagine_with_preserved_lemons_and_olives-01.jpg/960px-Moroccan_food-Chicken_tagine_with_preserved_lemons_and_olives-01.jpg", CP + "Moroccan_food-Chicken_tagine_with_preserved_lemons_and_olives-01.jpg", "Foodista", "CC BY 2.0"],
+  harira: [UP + "c/ce/Harira.png", CP + "Harira.png", "Kattusa24", "Public domain"],
+  couscous: [WM + "thumb/0/0c/Moroccan_cuscus%2C_from_Casablanca%2C_September_2018.jpg/960px-Moroccan_cuscus%2C_from_Casablanca%2C_September_2018.jpg", CP + "Moroccan_cuscus,_from_Casablanca,_September_2018.jpg", "Lmmima", "CC BY-SA 4.0"],
+  pastilla: [UP + "e/ed/Bisteeya.jpg", CP + "Bisteeya.jpg", "Krista", "CC BY 2.0"],
+  kefta: [WM + "thumb/4/49/Tajine_kefta_%288348397161%29.jpg/960px-Tajine_kefta_%288348397161%29.jpg", CP + "Tajine_kefta_(8348397161).jpg", "Mzximvs VdB", "CC BY-SA 2.0"],
+  prunes: [WM + "thumb/4/43/Tajin_aux_pruneaux.JPG/960px-Tajin_aux_pruneaux.JPG", CP + "Tajin_aux_pruneaux.JPG", "Basile dit : Basili", "CC BY-SA 4.0"],
+  zaalouk: [WM + "thumb/1/1b/Zaalouk-01.JPG/960px-Zaalouk-01.JPG", CP + "Zaalouk-01.JPG", "Tamorlan", "CC BY-SA 3.0"],
+  bissara: [WM + "thumb/4/42/Bissara_Moroccan_split_pea_and_fava_bean_soup.jpg/960px-Bissara_Moroccan_split_pea_and_fava_bean_soup.jpg", CP + "Bissara_Moroccan_split_pea_and_fava_bean_soup.jpg", "Ruby Josephine Smith", "CC BY-SA 4.0"],
+  msemen: [UP + "f/f5/%D9%85%D8%B3%D9%85%D9%86.jpg", CP + "%D9%85%D8%B3%D9%85%D9%86.jpg", "إيان", "CC BY-SA 4.0"],
+  baghrir: [UP + "d/d2/%D8%A8%D8%BA%D8%B1%D9%8A%D8%B1.jpg", CP + "%D8%A8%D8%BA%D8%B1%D9%8A%D8%B1.jpg", "فاطمة الزهراء", "CC BY-SA 4.0"],
+  atay: [WM + "thumb/7/72/Moroccan_mint_tea_on_a_traditional_tray.jpg/960px-Moroccan_mint_tea_on_a_traditional_tray.jpg", CP + "Moroccan_mint_tea_on_a_traditional_tray.jpg", "Munfarid1", "CC BY-SA 4.0"],
+  pancakes: [WM + "thumb/8/85/Stack_of_pancakes.jpg/960px-Stack_of_pancakes.jpg", CP + "Stack_of_pancakes.jpg", "Maame1Yaa", "CC BY-SA 4.0"],
+  shakshuka: [WM + "thumb/1/18/Shakshuka_by_Calliopejen1.jpg/960px-Shakshuka_by_Calliopejen1.jpg", CP + "Shakshuka_by_Calliopejen1.jpg", "Calliopejen1", "CC BY-SA 3.0"],
+  aglio: [WM + "thumb/6/6f/Aglio_e_olio.jpg/960px-Aglio_e_olio.jpg", CP + "Aglio_e_olio.jpg", "Jbarta, after matsuyuki", "CC BY-SA 2.0"],
+  oats: [WM + "thumb/f/f3/-2019-02-07_Overnight_Oats%2C_Cromer.JPG/960px--2019-02-07_Overnight_Oats%2C_Cromer.JPG", CP + "-2019-02-07_Overnight_Oats,_Cromer.JPG", "Kolforn", "CC BY-SA 4.0"],
+  greek: [WM + "thumb/f/f2/Greece_Food_Horiatiki.JPG/960px-Greece_Food_Horiatiki.JPG", CP + "Greece_Food_Horiatiki.JPG", "Jpatokal", "CC BY-SA 4.0"],
+  teriyaki: [WM + "thumb/a/ac/Donburi_Rice_bowl_of_Chicken_Teriyaki_with_Tomato.jpg/960px-Donburi_Rice_bowl_of_Chicken_Teriyaki_with_Tomato.jpg", CP + "Donburi_Rice_bowl_of_Chicken_Teriyaki_with_Tomato.jpg", "TechnoKittyCat", "CC0"],
+  chana: [WM + "thumb/8/8e/Chana_masala.jpg/960px-Chana_masala.jpg", CP + "Chana_masala.jpg", "Simon Law", "CC BY-SA 2.0"],
+  tinga: [WM + "thumb/0/07/Tinga_de_pollo.JPG/960px-Tinga_de_pollo.JPG", CP + "Tinga_de_pollo.JPG", "Axochilt", "CC BY-SA 4.0"],
+  greencurry: [WM + "thumb/e/e5/Thai_green_chicken_curry_and_roti.jpg/960px-Thai_green_chicken_curry_and_roti.jpg", CP + "Thai_green_chicken_curry_and_roti.jpg", "Takeaway", "CC BY-SA 3.0"],
+  ratatouille: [UP + "3/37/Ratatouille_home_cooked.jpg", CP + "Ratatouille_home_cooked.jpg", "Jack145945", "CC0"],
+  tortilla: [WM + "thumb/4/49/Tortilla_de_patata_-_San_Sebasti%C3%A1n.jpg/960px-Tortilla_de_patata_-_San_Sebasti%C3%A1n.jpg", CP + "Tortilla_de_patata_-_San_Sebasti%C3%A1n.jpg", "Kent Wang", "CC BY-SA 2.0"],
+  hummus: [WM + "thumb/b/bf/Lebanese_style_hummus.jpg/960px-Lebanese_style_hummus.jpg", CP + "Lebanese_style_hummus.jpg", "Beyrouthhh", "CC BY 3.0"],
+  risotto: [WM + "thumb/2/2c/Risotto_ai_funghi_porcini.JPG/960px-Risotto_ai_funghi_porcini.JPG", CP + "Risotto_ai_funghi_porcini.JPG", "Number55", "CC BY-SA 3.0"],
+  koshari: [WM + "thumb/e/e9/Egyptian_food_Koshary.jpg/960px-Egyptian_food_Koshary.jpg", CP + "Egyptian_food_Koshary.jpg", "Dina Said", "CC BY-SA 4.0"],
+  menemen: [WM + "thumb/d/dd/Menemen_in_a_sahan.jpg/960px-Menemen_in_a_sahan.jpg", CP + "Menemen_in_a_sahan.jpg", "E4024", "CC BY-SA 4.0"],
+  bibimbap: [WM + "thumb/4/44/Dolsot-bibimbap.jpg/960px-Dolsot-bibimbap.jpg", CP + "Dolsot-bibimbap.jpg", "Sous Chef", "CC BY 2.0"],
+};
+/* Shows the dish photo; if it can't load, the coloured pattern cover stays. */
+function DishPhoto({ id }) {
+  const p = PHOTOS[id];
+  const [ok, setOk] = useState(true);
+  const ref = useRef(null);
+  useEffect(() => { const parent = ref.current && ref.current.parentElement; return () => parent && parent.classList.remove("has-photo"); }, []);
+  if (!p || !ok) return null;
+  return <img ref={ref} className="photo" src={p[0]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setOk(false)} onLoad={e => e.currentTarget.parentElement.classList.add("has-photo")} />;
+}
+const CUISINES = ["Moroccan", "Tunisian", "Egyptian", "Lebanese", "Turkish", "Greek", "Italian", "Spanish", "French", "American", "Mexican", "Indian", "Thai", "Japanese", "Korean"];
+const cuisineOf = r => r.tags.find(t => CUISINES.includes(t));
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const MEALS = ["Breakfast", "Lunch", "Dinner"];
+const SAMPLE_PLAN = {
+  "Monday|Breakfast": { recipeId: "oats", servings: 2 }, "Monday|Dinner": { recipeId: "tagine", servings: 4 },
+  "Tuesday|Lunch": { recipeId: "greek", servings: 2 }, "Tuesday|Dinner": { recipeId: "aglio", servings: 2 },
+  "Wednesday|Breakfast": { recipeId: "shakshuka", servings: 2 }, "Wednesday|Dinner": { recipeId: "harira", servings: 6 },
+  "Thursday|Lunch": { recipeId: "zaalouk", servings: 4 }, "Thursday|Dinner": { recipeId: "kefta", servings: 4 },
+  "Friday|Breakfast": { recipeId: "bissara", servings: 2 }, "Friday|Lunch": { recipeId: "couscous", servings: 6 },
+  "Saturday|Breakfast": { recipeId: "msemen", servings: 4 }, "Sunday|Breakfast": { recipeId: "baghrir", servings: 4 },
+  "Sunday|Dinner": { recipeId: "prunes", servings: 6 },
+};
+
+/* ---------- Persistence ---------- */
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+function usePersist(key, init) {
+  const [v, setV] = useState(() => { const s = load(key, null); return s !== null ? s : (typeof init === "function" ? init() : init); });
+  useEffect(() => save(key, v), [key, v]);
+  return [v, setV];
+}
+const uid = () => Math.random().toString(36).slice(2, 9);
+const COVERS = { tagine: 4, harira: 1, pancakes: 2, shakshuka: 4, aglio: 5, oats: 1, greek: 3, couscous: 2, pastilla: 5, kefta: 4, prunes: 1, zaalouk: 3, bissara: 5, msemen: 2, baghrir: 2, atay: 3, teriyaki: 4, chana: 2, tinga: 4, greencurry: 3, ratatouille: 5, tortilla: 2, hummus: 5, risotto: 1, koshari: 2, menemen: 4, bibimbap: 1 };
+/* Carry over anything saved under the site's earlier name, and add any new sample recipes to it. */
+const legacy = (k, d) => () => load("mizan." + k, d);
+const initRecipes = () => {
+  const old = load("mizan.recipes.v1", null);
+  if (!old) return SAMPLE_RECIPES;
+  const ids = new Set(old.map(r => r.id));
+  return [...old, ...SAMPLE_RECIPES.filter(r => !ids.has(r.id))];
+};
+const coverOf = r => { let n = COVERS[r.id]; if (!n) { let h = 0; for (const ch of r.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; n = (h % 5) + 1; } return `var(--c${n})`; };
+const TABS = ["recipes", "planner", "shopping"];
+function useHashTab() {
+  const read = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : "recipes"; };
+  const [tab, setTab] = useState(read);
+  useEffect(() => { const on = () => setTab(read()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);
+  return tab;
+}
+
+/* ---------- Small components ---------- */
+function Modal({ title, onClose, wide, children }) {
+  useEffect(() => { const k = e => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  return (
+    <div className="overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <div className={"modal" + (wide ? " wide" : "")} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose} aria-label="Close">×</button></div>
+        {children}
+      </div>
+    </div>
+  );
+}
+function ConfirmButton({ children, confirmText = "Click again to confirm", onConfirm, className = "btn sm danger" }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t); }, [armed]);
+  return <button className={className} onClick={() => armed ? (setArmed(false), onConfirm()) : setArmed(true)}>{armed ? confirmText : children}</button>;
+}
+function UnitToggle({ value, onChange }) {
+  return (
+    <div className="seg" role="group" aria-label="Units">
+      {[["original", "As written"], ["metric", "Metric"], ["us", "US"]].map(([k, l]) =>
+        <button key={k} aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>)}
+    </div>
+  );
+}
+const Clock = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>;
+const People = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg>;
+
+/* ---------- Recipes ---------- */
+function RecipesView({ recipes, onOpen, onNew, stats }) {
+  const [q, setQ] = useState("");
+  const [tag, setTag] = useState(null);
+  const [cuisine, setCuisine] = useState(null);
+  const cuisines = useMemo(() => CUISINES.map(c => [c, recipes.filter(r => r.tags.includes(c)).length]).filter(([, n]) => n), [recipes]);
+  const tags = useMemo(() => [...new Set(recipes.flatMap(r => r.tags))].filter(t => !CUISINES.includes(t)).sort(), [recipes]);
+  const list = recipes.filter(r => (!tag || r.tags.includes(tag)) && (!cuisine || r.tags.includes(cuisine)) &&
+    (!q || (r.name + " " + r.ingredients.map(i => i.name).join(" ")).toLowerCase().includes(q.toLowerCase())));
+  return (
+    <>
+      <section className="hero patterned">
+        <span className="ar-deco" aria-hidden="true">كوزينة</span>
+        <div>
+          <span className="eyebrow">Recipes from {cuisines.length} countries</span>
+          <h2>Cook for two or <em>twenty.</em></h2>
+          <p>Open any recipe and scale it to the servings you need. Amounts convert between metric and US measures, and planned meals add up into one shopping list.</p>
+          <button className="btn primary" onClick={onNew}>+ New recipe</button>
+        </div>
+        <div className="hero-stats">
+          <div className="hero-stat"><b>{recipes.length}</b><span>Recipes</span></div>
+          <div className="hero-stat"><b>{stats.meals}</b><span>Meals planned</span></div>
+          <div className="hero-stat"><b>{stats.items}</b><span>To buy</span></div>
+        </div>
+      </section>
+      <div className="toolbar">
+        <label className="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="recipe-search" placeholder="Search recipes or ingredients" value={q} onChange={e => setQ(e.target.value)} aria-label="Search recipes" />
+        </label>
+      </div>
+      <div className="filters">
+        <div className="filter-row">
+          <span className="label">Cuisine</span>
+          <div className="chips">
+            <button className="chip" aria-pressed={!cuisine} onClick={() => setCuisine(null)}>All</button>
+            {cuisines.map(([c, n]) => <button key={c} className="chip" aria-pressed={cuisine === c} onClick={() => setCuisine(cuisine === c ? null : c)}>{c} <span className="n">{n}</span></button>)}
+          </div>
+        </div>
+        <div className="filter-row">
+          <span className="label">Type</span>
+          <div className="chips">
+            <button className="chip" aria-pressed={!tag} onClick={() => setTag(null)}>All</button>
+            {tags.map(t => <button key={t} className="chip" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)}>{t}</button>)}
+          </div>
+        </div>
+      </div>
+      {list.length === 0 ? <div className="empty">No recipes match. Try another search or add a new recipe.</div> :
+        <div className="grid">
+          {list.map(r => (
+            <button key={r.id} className="card" style={{ "--cc": coverOf(r) }} onClick={() => onOpen(r.id)}>
+              <div className="cover patterned">
+                <DishPhoto id={r.id} />
+                <span className="glyph" aria-hidden="true">{r.name.charAt(0)}</span>
+                {cuisineOf(r) && <span className="cuisine">{cuisineOf(r)}</span>}
+                <span className="pill"><Clock />{r.time} min</span>
+                <span className="pill"><People />{r.servings}</span>
+              </div>
+              <div className="body">
+                <h3>{r.name}</h3>
+                <div className="preview">{r.ingredients.map(i => i.name.split(",")[0]).join(" · ")}</div>
+                <div className="tags">{r.tags.map(t => <span className="tag" key={t}>{t}</span>)}</div>
+              </div>
+            </button>
+          ))}
+        </div>}
+    </>
+  );
+}
+
+function RecipeDetail({ recipe, units, setUnits, onBack, onEdit, onDelete, onAddToPlan }) {
+  const [servings, setServings] = useState(recipe.servings);
+  const [done, setDone] = useState({});
+  useEffect(() => { setServings(recipe.servings); setDone({}); }, [recipe.id]);
+  const factor = servings / recipe.servings;
+  const changed = Math.abs(factor - 1) > 0.001;
+  const setS = v => setServings(Math.max(1, Math.min(99, Math.round(v) || 1)));
+  return (
+    <>
+      <button className="btn ghost back" onClick={onBack}>← All recipes</button>
+      <div className="detail">
+        <div className="dcover patterned" style={{ "--cc": coverOf(recipe) }}>
+          <DishPhoto id={recipe.id} key={recipe.id} />
+          <span className="glyph" aria-hidden="true">{recipe.name.charAt(0)}</span>
+          <div>
+            <h2>{recipe.name}</h2>
+            <div className="meta"><span><Clock /><b>{recipe.time}</b> min</span><span>Written for <b>{recipe.servings}</b> servings</span></div>
+            <div className="tags" style={{ marginTop: 10 }}>{recipe.tags.map(t => <span className="tag" key={t}>{t}</span>)}</div>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="btn primary" onClick={() => onAddToPlan(servings)}>Add to meal plan</button>
+            <button className="btn" onClick={onEdit}>Edit</button>
+            <ConfirmButton onConfirm={onDelete} className="btn danger">Delete</ConfirmButton>
+          </div>
+        </div>
+
+        <section className="panel">
+          <div className="scaler">
+            <div className="scaler-row">
+              <span className="label">Servings</span>
+              <span className={"factor" + (changed ? " changed" : "")}>×{Math.round(factor * 100) / 100}</span>
+            </div>
+            <div className="scaler-row">
+              <div className="stepper">
+                <button className="icon-btn" onClick={() => setS(servings - 1)} disabled={servings <= 1} aria-label="Fewer servings">−</button>
+                <input id="servings-input" type="number" min="1" max="99" value={servings} onChange={e => setS(+e.target.value)} aria-label="Servings" />
+                <button className="icon-btn" onClick={() => setS(servings + 1)} aria-label="More servings">+</button>
+              </div>
+              <div className="seg" role="group" aria-label="Quick scale">
+                {[0.5, 1, 2, 3].map(m => {
+                  const target = Math.max(1, Math.round(recipe.servings * m));
+                  return <button key={m} aria-pressed={servings === target} onClick={() => setS(target)}>{m === 0.5 ? "½×" : m + "×"}</button>;
+                })}
+              </div>
+            </div>
+            <div className="scaler-row"><span className="label">Units</span><UnitToggle value={units} onChange={setUnits} /></div>
+          </div>
+          <h3>Ingredients</h3>
+          <ul className="ing-list">
+            {recipe.ingredients.map((ing, i) => {
+              const s = show(ing.qty * factor, ing.unit, units);
+              return (
+                <li key={i} className={done[i] ? "done" : ""}>
+                  <input type="checkbox" id={"ing-" + i} checked={!!done[i]} onChange={() => setDone({ ...done, [i]: !done[i] })} />
+                  <label htmlFor={"ing-" + i} className={"qty" + (changed ? " changed" : "")}>{s.qty} {s.unit}</label>
+                  <label htmlFor={"ing-" + i} className="ing-name">{ing.name}</label>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section className="panel">
+          <h3>Method</h3>
+          <ol className="steps">{recipe.steps.map((s, i) => <li key={i}><p>{s}</p></li>)}</ol>
+          {recipe.notes && <div className="note"><strong>Note.</strong> {recipe.notes}</div>}
+          {PHOTOS[recipe.id] && <p className="credit">Photo: <a href={PHOTOS[recipe.id][1]} target="_blank" rel="noopener">{PHOTOS[recipe.id][2]}</a>, {PHOTOS[recipe.id][3]}, via Wikimedia Commons</p>}
+          {changed && <div className="note">Scaled to {servings} servings. Cooking times stay roughly the same, but a bigger batch may need a wider pan or a few extra minutes to come to a simmer.</div>}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function RecipeEditor({ initial, onSave, onClose }) {
+  const [d, setD] = useState(() => initial ? {
+    name: initial.name, servings: initial.servings, time: initial.time, tags: initial.tags.join(", "),
+    ings: initial.ingredients.map(i => ({ qty: String(Math.round(i.qty * 1000) / 1000), unit: i.unit, name: i.name })),
+    steps: initial.steps.join("\n"), notes: initial.notes || "",
+  } : { name: "", servings: 4, time: 30, tags: "", ings: [{ qty: "", unit: "g", name: "" }], steps: "", notes: "" });
+  const [err, setErr] = useState("");
+  const setIng = (i, k, v) => setD({ ...d, ings: d.ings.map((x, j) => j === i ? { ...x, [k]: v } : x) });
+  const submit = e => {
+    e.preventDefault();
+    if (!d.name.trim()) return setErr("Give the recipe a name.");
+    const ings = d.ings.filter(i => i.name.trim());
+    const bad = ings.find(i => !(parseQty(i.qty) > 0));
+    if (!ings.length) return setErr("Add at least one ingredient.");
+    if (bad) return setErr(`Check the amount for "${bad.name}". Use numbers like 2, 0.5, 1/2 or 1 1/2.`);
+    onSave({
+      id: initial ? initial.id : uid(), name: d.name.trim(), servings: Math.max(1, +d.servings || 1), time: Math.max(0, +d.time || 0),
+      tags: d.tags.split(",").map(t => t.trim()).filter(Boolean),
+      ingredients: ings.map(i => ({ qty: parseQty(i.qty), unit: i.unit, name: i.name.trim() })),
+      steps: d.steps.split("\n").map(s => s.trim()).filter(Boolean), notes: d.notes.trim(),
+    });
+  };
+  return (
+    <Modal title={initial ? "Edit recipe" : "New recipe"} onClose={onClose} wide>
+      <form onSubmit={submit} style={{ display: "grid", gap: 14 }}>
+        <label className="field"><span className="label">Name</span><input id="ed-name" value={d.name} onChange={e => setD({ ...d, name: e.target.value })} placeholder="e.g. Lemon herb couscous" /></label>
+        <div className="form-grid">
+          <label className="field"><span className="label">Servings</span><input id="ed-serv" type="number" min="1" value={d.servings} onChange={e => setD({ ...d, servings: e.target.value })} /></label>
+          <label className="field"><span className="label">Time (min)</span><input id="ed-time" type="number" min="0" value={d.time} onChange={e => setD({ ...d, time: e.target.value })} /></label>
+          <label className="field" style={{ gridColumn: "span 2" }}><span className="label">Tags, comma separated</span><input id="ed-tags" value={d.tags} onChange={e => setD({ ...d, tags: e.target.value })} placeholder="Dinner, Vegetarian" /></label>
+        </div>
+        <div className="field">
+          <span className="label">Ingredients (amount for the servings above)</span>
+          {d.ings.map((ing, i) => (
+            <div className="ing-edit" key={i}>
+              <input id={"ed-q-" + i} value={ing.qty} onChange={e => setIng(i, "qty", e.target.value)} placeholder="1 1/2" aria-label="Amount" />
+              <select id={"ed-u-" + i} value={ing.unit} onChange={e => setIng(i, "unit", e.target.value)} aria-label="Unit">
+                {UNIT_KEYS.map(u => <option key={u} value={u}>{u === "pc" ? "piece" : u}</option>)}
+              </select>
+              <input id={"ed-n-" + i} value={ing.name} onChange={e => setIng(i, "name", e.target.value)} placeholder="Ingredient" aria-label="Ingredient" />
+              <button type="button" className="icon-btn" onClick={() => setD({ ...d, ings: d.ings.filter((_, j) => j !== i) })} aria-label="Remove ingredient">×</button>
+            </div>
+          ))}
+          <div><button type="button" className="btn sm" onClick={() => setD({ ...d, ings: [...d.ings, { qty: "", unit: "g", name: "" }] })}>+ Add ingredient</button></div>
+        </div>
+        <label className="field"><span className="label">Method, one step per line</span><textarea id="ed-steps" value={d.steps} onChange={e => setD({ ...d, steps: e.target.value })} /></label>
+        <label className="field"><span className="label">Notes (optional)</span><input id="ed-notes" value={d.notes} onChange={e => setD({ ...d, notes: e.target.value })} /></label>
+        {err && <div className="err" role="alert">{err}</div>}
+        <div className="form-actions"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary">Save recipe</button></div>
+      </form>
+    </Modal>
+  );
+}
+
+/* ---------- Planner ---------- */
+function SlotPicker({ recipes, slot, defaultServings, onPick, onClose }) {
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(null);
+  const [serv, setServ] = useState(defaultServings);
+  const [day, meal] = slot.split("|");
+  const list = recipes.filter(r => r.name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Modal title={`${meal} · ${day}`} onClose={onClose}>
+      <label className="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="pick-search" autoFocus placeholder="Find a recipe" value={q} onChange={e => setQ(e.target.value)} aria-label="Find a recipe" /></label>
+      <div className="pick-list">
+        {list.map(r => <button key={r.id} className="pick" aria-pressed={sel === r.id} onClick={() => setSel(r.id)}><span>{r.name}</span><small>{r.time} min</small></button>)}
+        {!list.length && <div className="empty">No recipes found.</div>}
+      </div>
+      <div className="scaler-row">
+        <span className="label">Servings</span>
+        <div className="stepper">
+          <button className="icon-btn" onClick={() => setServ(Math.max(1, serv - 1))} aria-label="Fewer">−</button>
+          <input id="pick-serv" type="number" min="1" value={serv} onChange={e => setServ(Math.max(1, +e.target.value || 1))} aria-label="Servings" />
+          <button className="icon-btn" onClick={() => setServ(serv + 1)} aria-label="More">+</button>
+        </div>
+      </div>
+      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!sel} onClick={() => sel && onPick({ recipeId: sel, servings: serv })}>Add to plan</button></div>
+    </Modal>
+  );
+}
+function PlanTarget({ recipe, servings, plan, onPick, onClose }) {
+  const [day, setDay] = useState(DAYS[0]);
+  const [meal, setMeal] = useState(recipe.tags.find(t => MEALS.includes(t)) || "Dinner");
+  const taken = plan[day + "|" + meal];
+  return (
+    <Modal title="Add to meal plan" onClose={onClose}>
+      <p style={{ marginTop: 0 }}><strong>{recipe.name}</strong> for {servings} servings.</p>
+      <div className="sel-row">
+        <label className="field"><span className="label">Day</span><select id="pt-day" value={day} onChange={e => setDay(e.target.value)}>{DAYS.map(d => <option key={d}>{d}</option>)}</select></label>
+        <label className="field"><span className="label">Meal</span><select id="pt-meal" value={meal} onChange={e => setMeal(e.target.value)}>{MEALS.map(m => <option key={m}>{m}</option>)}</select></label>
+      </div>
+      {taken && <p className="err">This replaces the meal already planned for that slot.</p>}
+      <div className="form-actions"><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => onPick(day + "|" + meal)}>Add to {day}</button></div>
+    </Modal>
+  );
+}
+function PlannerView({ recipes, plan, setPlan, household, setHousehold, onOpenRecipe }) {
+  const [picking, setPicking] = useState(null);
+  const byId = Object.fromEntries(recipes.map(r => [r.id, r]));
+  const entries = Object.entries(plan).filter(([, v]) => byId[v.recipeId]);
+  const totalServ = entries.reduce((s, [, v]) => s + v.servings, 0);
+  const totalMin = entries.reduce((s, [, v]) => s + byId[v.recipeId].time, 0);
+  const update = (k, v) => setPlan(p => { const n = { ...p }; if (v) n[k] = v; else delete n[k]; return n; });
+  return (
+    <>
+      <div className="view-head">
+        <div><h2>This week</h2><p>Plan each meal and set how many people it feeds. The shopping list scales every recipe to match.</p></div>
+        <ConfirmButton onConfirm={() => setPlan({})} className="btn danger" confirmText="Clear all meals?">Clear week</ConfirmButton>
+      </div>
+      <div className="plan-bar">
+        <div className="stat"><span className="label">Meals planned</span><b>{entries.length}<span style={{ fontSize: ".8rem", color: "var(--muted)" }}> / 21</span></b></div>
+        <div className="stat"><span className="label">Servings</span><b>{totalServ}</b></div>
+        <div className="stat"><span className="label">Cooking time</span><b>{Math.floor(totalMin / 60)}h {totalMin % 60}m</b></div>
+        <div className="stat"><span className="label">Default household</span>
+          <div className="mini-step" style={{ fontSize: ".9rem" }}>
+            <button onClick={() => setHousehold(Math.max(1, household - 1))} aria-label="Fewer people">−</button><b>{household}</b>
+            <button onClick={() => setHousehold(household + 1)} aria-label="More people">+</button><span>people</span>
+          </div>
+        </div>
+      </div>
+      <div className="plan">
+        <div className="h patterned"><span>Day</span></div>{MEALS.map(m => <div className="h patterned" key={m}><span>{m}</span></div>)}
+        {DAYS.map(day => (
+          <React.Fragment key={day}>
+            <div className="day"><strong>{day}</strong><span>{MEALS.filter(m => plan[day + "|" + m] && byId[plan[day + "|" + m].recipeId]).length} meals</span></div>
+            {MEALS.map((meal, mi) => {
+              const k = day + "|" + meal, v = plan[k], r = v && byId[v.recipeId];
+              return (
+                <div className={"cell" + (mi === 2 ? " last" : "")} key={k}>
+                  <span className="mlabel">{meal}</span>
+                  {r ? (
+                    <div className="meal" style={{ "--cc": coverOf(r) }}>
+                      <div className="meal-top">
+                        <button className="meal-name" onClick={() => onOpenRecipe(r.id)}>{r.name}</button>
+                        <button className="x" onClick={() => update(k, null)} aria-label={`Remove ${r.name}`}>×</button>
+                      </div>
+                      <div className="mini-step">
+                        <button onClick={() => update(k, { ...v, servings: Math.max(1, v.servings - 1) })} aria-label="Fewer servings">−</button>
+                        <b>{v.servings}</b>
+                        <button onClick={() => update(k, { ...v, servings: v.servings + 1 })} aria-label="More servings">+</button>
+                        <span>servings</span>
+                      </div>
+                    </div>
+                  ) : <button className="add-slot" onClick={() => setPicking(k)}>+ Add</button>}
+                </div>
+              );
+            })}
+          </React.Fragment>
+        ))}
+      </div>
+      {picking && <SlotPicker recipes={recipes} slot={picking} defaultServings={household} onClose={() => setPicking(null)} onPick={v => { update(picking, v); setPicking(null); }} />}
+    </>
+  );
+}
+
+/* ---------- Shopping ---------- */
+function buildList(recipes, plan, units) {
+  const byId = Object.fromEntries(recipes.map(r => [r.id, r]));
+  const agg = {};
+  for (const v of Object.values(plan)) {
+    const r = byId[v.recipeId]; if (!r) continue;
+    const factor = v.servings / r.servings;
+    for (const ing of r.ingredients) {
+      const def = UNITS[ing.unit] || { dim: "count" };
+      const base = ing.name.split(",")[0].trim().toLowerCase();
+      const key = base + "|" + (def.dim === "count" ? ing.unit : def.dim);
+      const a = agg[key] || (agg[key] = { key, name: base, dim: def.dim, unit: ing.unit, total: 0, from: new Set() });
+      a.total += def.dim === "count" ? ing.qty * factor : ing.qty * def.f * factor;
+      a.from.add(r.name);
+    }
+  }
+  return Object.values(agg).map(a => {
+    let c = a.dim === "count" ? { q: a.total, u: a.unit } : fromBase(a.total, a.dim, units === "us" ? "us" : "metric");
+    if (a.dim === "count" && a.unit === "pc") c.q = Math.ceil(c.q * 4) / 4;
+    return { key: a.key, name: a.name, qty: formatQty(c.q, c.u), unit: unitLabel(c.q, c.u), from: [...a.from] };
+  }).sort((x, y) => x.name.localeCompare(y.name));
+}
+function ShoppingView({ recipes, plan, units, setUnits, checked, setChecked, extras, setExtras }) {
+  const items = useMemo(() => buildList(recipes, plan, units), [recipes, plan, units]);
+  const [extra, setExtra] = useState("");
+  const [copyMsg, setCopyMsg] = useState("");
+  const [fallback, setFallback] = useState("");
+  const all = [...items, ...extras.map(e => ({ key: "x|" + e.id, name: e.name, qty: "", unit: "", from: [], extraId: e.id }))];
+  const doneCount = all.filter(i => checked[i.key]).length;
+  const text = all.filter(i => !checked[i.key]).map(i => `- ${[i.qty, i.unit].filter(Boolean).join(" ")} ${i.name}`.replace(/\s+/g, " ")).join("\n");
+  const copy = () => {
+    try {
+      navigator.clipboard.writeText(text).then(() => { setCopyMsg("Copied to clipboard"); setFallback(""); }, () => setFallback(text));
+    } catch (e) { setFallback(text); }
+  };
+  useEffect(() => { if (!copyMsg) return; const t = setTimeout(() => setCopyMsg(""), 2500); return () => clearTimeout(t); }, [copyMsg]);
+  const mealsCount = Object.keys(plan).length;
+  return (
+    <>
+      <div className="view-head">
+        <div><h2>Shopping list</h2><p>Every planned meal, scaled to its servings and combined by ingredient. Matching items from different recipes add up into one line.</p></div>
+        <UnitToggle value={units === "original" ? "metric" : units} onChange={setUnits} />
+      </div>
+      <div className="shop">
+        <section className="panel">
+          <div className="scaler-row"><span className="label">{doneCount} of {all.length} in the basket</span>
+            {doneCount > 0 && <button className="btn sm ghost" onClick={() => setChecked({})}>Uncheck all</button>}</div>
+          <div className="progress"><div style={{ width: (all.length ? doneCount / all.length * 100 : 0) + "%" }}></div></div>
+          {all.length === 0 ? <div className="empty">Your list is empty. Add meals in the planner and their ingredients appear here.</div> :
+            <ul className="shop-list">
+              {all.map(i => (
+                <li key={i.key} className={checked[i.key] ? "done" : ""}>
+                  <input type="checkbox" id={"sh-" + i.key} checked={!!checked[i.key]} onChange={() => setChecked({ ...checked, [i.key]: !checked[i.key] })} />
+                  <label className="qty" htmlFor={"sh-" + i.key}>{i.qty} {i.unit}</label>
+                  <label htmlFor={"sh-" + i.key} style={{ minWidth: 0 }}><span className="nm">{i.name}</span>{i.from.length > 0 && <span className="from">{i.from.join(", ")}</span>}</label>
+                  {i.extraId ? <button className="x" aria-label={`Remove ${i.name}`} onClick={() => setExtras(extras.filter(e => e.id !== i.extraId))}>×</button> : <span></span>}
+                </li>
+              ))}
+            </ul>}
+          <form className="add-row" onSubmit={e => { e.preventDefault(); if (extra.trim()) { setExtras([...extras, { id: uid(), name: extra.trim() }]); setExtra(""); } }}>
+            <input id="extra-item" value={extra} onChange={e => setExtra(e.target.value)} placeholder="Add something else, like mint tea or bread" aria-label="Add item" />
+            <button className="btn">Add</button>
+          </form>
+        </section>
+        <aside className="panel" style={{ display: "grid", gap: 12 }}>
+          <h3 style={{ margin: 0 }}>For {mealsCount} planned {mealsCount === 1 ? "meal" : "meals"}</h3>
+          <p style={{ margin: 0, color: "var(--muted)", fontSize: ".9rem" }}>Copy the unchecked items to paste into a notes app or a message.</p>
+          <button className="btn primary" onClick={copy} disabled={!text}>Copy list</button>
+          {copyMsg && <span role="status" style={{ color: "var(--herb)", fontSize: ".85rem", fontWeight: 600 }}>{copyMsg}</span>}
+          {fallback && <><span style={{ fontSize: ".85rem", color: "var(--muted)" }}>Copying isn't available here. Select the text below and copy it yourself.</span>
+            <textarea className="copy-fallback" readOnly value={fallback} onFocus={e => e.target.select()} autoFocus /></>}
+          <ConfirmButton onConfirm={() => { setChecked({}); setExtras([]); }} confirmText="Reset checks and extras?">Reset list</ConfirmButton>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+/* ---------- App ---------- */
+function App() {
+  const tab = useHashTab();
+  const [recipes, setRecipes] = usePersist("couzina.recipes.v1", initRecipes);
+  const [plan, setPlan] = usePersist("couzina.plan.v1", legacy("plan.v1", SAMPLE_PLAN));
+  const [units, setUnits] = usePersist("couzina.units.v1", legacy("units.v1", "original"));
+  const [household, setHousehold] = usePersist("couzina.household.v1", legacy("household.v1", 2));
+  const [checked, setChecked] = usePersist("couzina.checked.v1", legacy("checked.v1", {}));
+  const [extras, setExtras] = usePersist("couzina.extras.v1", legacy("extras.v1", []));
+  /* Add sample recipes this browser hasn't been offered yet, and give older saved samples their cuisine tag. */
+  useEffect(() => {
+    const seen = load("couzina.seen.v1", null);
+    const byId = Object.fromEntries(SAMPLE_RECIPES.map(r => [r.id, r]));
+    setRecipes(rs => {
+      const have = new Set(rs.map(r => r.id));
+      const patched = rs.map(r => byId[r.id] && !cuisineOf(r) && cuisineOf(byId[r.id]) ? { ...r, tags: [cuisineOf(byId[r.id]), ...r.tags] } : r);
+      const fresh = SAMPLE_RECIPES.filter(r => !have.has(r.id) && (!seen || !seen.includes(r.id)));
+      return [...patched, ...fresh];
+    });
+    save("couzina.seen.v1", SAMPLE_RECIPES.map(r => r.id));
+  }, []);
+  const [openId, setOpenId] = useState(null);
+  const [editing, setEditing] = useState(null); // null | "new" | recipe
+  const [planTarget, setPlanTarget] = useState(null);
+  const [toast, setToast] = useState("");
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2500); return () => clearTimeout(t); }, [toast]);
+
+  const open = recipes.find(r => r.id === openId);
+  const shopCount = useMemo(() => buildList(recipes, plan, "metric").length + extras.length, [recipes, plan, extras]);
+  const go = (t, id) => { setOpenId(id || null); location.hash = t; window.scrollTo(0, 0); };
+
+  const saveRecipe = r => {
+    setRecipes(rs => rs.some(x => x.id === r.id) ? rs.map(x => x.id === r.id ? r : x) : [r, ...rs]);
+    setEditing(null); setOpenId(r.id); setToast("Recipe saved");
+  };
+  const deleteRecipe = id => {
+    setRecipes(rs => rs.filter(r => r.id !== id));
+    setPlan(p => Object.fromEntries(Object.entries(p).filter(([, v]) => v.recipeId !== id)));
+    setOpenId(null); setToast("Recipe deleted");
+  };
+
+  return (
+    <>
+      <div className="grain" aria-hidden="true"></div>
+      <header className="top patterned">
+        <div className="wrap">
+          <a className="brand" href="#recipes" onClick={() => setOpenId(null)}>
+            <span className="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#133424" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v17M7 20h10M4 7h16"/><path d="M4 7l-2.5 6a2.5 2.5 0 0 0 5 0L4 7zM20 7l-2.5 6a2.5 2.5 0 0 0 5 0L20 7z"/></svg>
+            </span>
+            <span><h1>Couzina<span className="ar" lang="ar">كوزينة</span></h1><small>Moroccan & home cooking</small></span>
+          </a>
+          <nav className="tabs" aria-label="Sections">
+            <a href="#recipes" aria-current={tab === "recipes" ? "page" : undefined} onClick={() => setOpenId(null)}>Recipes</a>
+            <a href="#planner" aria-current={tab === "planner" ? "page" : undefined}>Planner</a>
+            <a href="#shopping" aria-current={tab === "shopping" ? "page" : undefined}>Shopping {shopCount > 0 && <span className="count">{shopCount}</span>}</a>
+          </nav>
+        </div>
+      </header>
+      <main className="wrap">
+        {tab === "recipes" && (open
+          ? <RecipeDetail recipe={open} units={units} setUnits={setUnits} onBack={() => setOpenId(null)} onEdit={() => setEditing(open)}
+              onDelete={() => deleteRecipe(open.id)} onAddToPlan={s => setPlanTarget({ recipe: open, servings: s })} />
+          : <RecipesView recipes={recipes} onOpen={id => { setOpenId(id); window.scrollTo(0, 0); }} onNew={() => setEditing("new")} stats={{ meals: Object.keys(plan).length, items: shopCount }} />)}
+        {tab === "planner" && <PlannerView recipes={recipes} plan={plan} setPlan={setPlan} household={household} setHousehold={setHousehold} onOpenRecipe={id => go("recipes", id)} />}
+        {tab === "shopping" && <ShoppingView recipes={recipes} plan={plan} units={units} setUnits={setUnits} checked={checked} setChecked={setChecked} extras={extras} setExtras={setExtras} />}
+      </main>
+      <footer className="wrap">
+        {SAMPLE_RECIPES.length} sample recipes and a sample week are included so you can try things out. Your changes are saved in this browser.{" "}
+        <ConfirmButton className="btn sm ghost" confirmText="Restore samples and clear your changes?" onConfirm={() => { setRecipes(SAMPLE_RECIPES); setPlan(SAMPLE_PLAN); setChecked({}); setExtras([]); setOpenId(null); setToast("Samples restored"); }}>Restore samples</ConfirmButton>
+      </footer>
+      {editing && <RecipeEditor initial={editing === "new" ? null : editing} onSave={saveRecipe} onClose={() => setEditing(null)} />}
+      {planTarget && <PlanTarget recipe={planTarget.recipe} servings={planTarget.servings} plan={plan} onClose={() => setPlanTarget(null)}
+        onPick={k => { setPlan(p => ({ ...p, [k]: { recipeId: planTarget.recipe.id, servings: planTarget.servings } })); setPlanTarget(null); setToast("Added to " + k.replace("|", " ")); }} />}
+      {toast && <div role="status" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "calc(20px + env(safe-area-inset-bottom, 0px))", background: "var(--fg)", color: "var(--bg)", padding: "10px 16px", borderRadius: 10, fontWeight: 600, fontSize: ".9rem", zIndex: 60, boxShadow: "var(--shadow)" }}>{toast}</div>}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+</body>
+</html>
